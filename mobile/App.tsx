@@ -2,6 +2,7 @@ import React from 'react';
 import { StatusBar } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AuthProvider } from './src/features/auth/AuthProvider';
+import { ChatSocketProvider } from './src/features/chat/ChatSocketProvider';
 import { UnreadMessagesProvider } from './src/features/chat/UnreadMessagesProvider';
 import { UnreadNotificationsProvider } from './src/features/buyer/UnreadNotificationsProvider';
 import { SavedPropertiesProvider } from './src/features/buyer/SavedPropertiesProvider';
@@ -15,15 +16,17 @@ export default function App() {
       <StatusBar barStyle="dark-content" />
       <AuthProvider>
         <UnreadNotificationsProvider>
-          <UnreadMessagesProvider>
-            <SavedPropertiesProvider>
-              <PropertyFiltersProvider>
-                <PushNotificationsProvider>
-                  <RootNavigator />
-                </PushNotificationsProvider>
-              </PropertyFiltersProvider>
-            </SavedPropertiesProvider>
-          </UnreadMessagesProvider>
+          <ChatSocketProvider>
+            <UnreadMessagesProvider>
+              <SavedPropertiesProvider>
+                <PropertyFiltersProvider>
+                  <PushNotificationsProvider>
+                    <RootNavigator />
+                  </PushNotificationsProvider>
+                </PropertyFiltersProvider>
+              </SavedPropertiesProvider>
+            </UnreadMessagesProvider>
+          </ChatSocketProvider>
         </UnreadNotificationsProvider>
       </AuthProvider>
     </SafeAreaProvider>

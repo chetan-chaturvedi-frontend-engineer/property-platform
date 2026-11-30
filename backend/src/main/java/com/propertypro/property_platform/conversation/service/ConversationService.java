@@ -9,6 +9,8 @@ import com.propertypro.property_platform.conversation.dto.MessageResponse;
 import com.propertypro.property_platform.conversation.dto.SendMessageRequest;
 import com.propertypro.property_platform.conversation.dto.StartConversationRequest;
 import com.propertypro.property_platform.conversation.dto.UnreadMessagesResponse;
+import com.propertypro.property_platform.conversation.event.ConversationReadEvent;
+import com.propertypro.property_platform.conversation.event.MessageCreatedEvent;
 import com.propertypro.property_platform.conversation.event.MessageSentEvent;
 import com.propertypro.property_platform.conversation.exception.ConversationExceptions;
 import com.propertypro.property_platform.conversation.repository.ConversationRepository;
@@ -149,6 +151,8 @@ public class ConversationService {
 		Conversation conversation = lock(conversationId, actor);
 		conversation.markRead(actor.userId(), messages.maxIdOf(conversation.getId()));
 		conversations.save(conversation);
+		events.publishEvent(new ConversationReadEvent(conversation.getId(), actor.userId(),
+				conversation.otherPartyOf(actor.userId())));
 	}
 
 	@Transactional(readOnly = true)
@@ -166,6 +170,9 @@ public class ConversationService {
 		conversation.touch(message.getCreatedAt());
 		conversation.markRead(actor.userId(), message.getId());
 		conversations.save(conversation);
+		// Live delivery to both participants' open sockets, after commit (see conversation/ws).
+		events.publishEvent(new MessageCreatedEvent(conversation.getId(), message.getId(), actor.userId(), recipientId,
+				message.getBody(), message.getCreatedAt()));
 		if (!recipientHadUnread) {
 			String senderName = users.findSummaries(Set.of(actor.userId())).getOrDefault(actor.userId(),
 					new UserSummary(actor.userId(), "Someone", null, null)).fullName();
