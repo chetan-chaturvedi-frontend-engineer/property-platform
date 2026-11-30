@@ -1,5 +1,6 @@
 import { useFocusEffect } from '@react-navigation/native';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { AppState } from 'react-native';
 import { useAsync } from '../../../hooks/useAsync';
 import { ApiError } from '../../../services/api/apiClient';
 import { chatService } from '../../../services/chatService';
@@ -68,7 +69,10 @@ export function useChatMessages({ conversationId, propertyId }: ChatTarget) {
     return true;
   }, []);
 
-  const markRead = useCallback(
+  /** A conversation with messages that arrived while the app was off screen. */
+  const unseen = useRef<string>(undefined);
+
+  const sendRead = useCallback(
     (conversation: string) => {
       // The socket's unread frame updates the badge; REST needs an explicit refresh.
       if (!client.send({ type: 'read', conversationId: Number(conversation) })) {
@@ -77,6 +81,28 @@ export function useChatMessages({ conversationId, propertyId }: ChatTarget) {
     },
     [client, refreshUnread],
   );
+
+  // Only what the user can see counts as read: the socket can keep delivering while the app is in the background.
+  const markRead = useCallback(
+    (conversation: string) => {
+      if (AppState.currentState === 'background' || AppState.currentState === 'inactive') {
+        unseen.current = conversation;
+      } else {
+        sendRead(conversation);
+      }
+    },
+    [sendRead],
+  );
+
+  useEffect(() => {
+    const subscription = AppState.addEventListener('change', state => {
+      if (state === 'active' && id !== undefined && unseen.current === id) {
+        unseen.current = undefined;
+        sendRead(id);
+      }
+    });
+    return () => subscription.remove();
+  }, [id, sendRead]);
 
   // Find the existing conversation for an "Enquire now" about a property.
   useEffect(() => {
