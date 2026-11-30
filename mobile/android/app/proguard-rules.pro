@@ -8,3 +8,7 @@
 #   http://developer.android.com/guide/developing/tools/proguard.html
 
 # Add any project specific keep options here:
+
+# Firebase Messaging brings in WorkManager, whose Room database is created by reflection at app start. R8 would
+# otherwise remove the generated class's constructor and the release app would crash on launch.
+-keep class * extends androidx.room.RoomDatabase { <init>(); }

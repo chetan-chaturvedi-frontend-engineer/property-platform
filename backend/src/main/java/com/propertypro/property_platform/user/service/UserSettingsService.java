@@ -12,6 +12,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Optional;
@@ -42,6 +43,17 @@ public class UserSettingsService {
 	@Transactional(readOnly = true)
 	public boolean notificationsEnabled(Long userId) {
 		return repository.findByUserId(userId).map(UserSettings::isNotificationEnabled).orElse(true);
+	}
+
+	/**
+	 * Whether to push to this user's devices: both the master switch and {@code pushNotifications} are on, which is
+	 * also the default. Its own transaction, since the push dispatcher runs after another one committed.
+	 */
+	@Transactional(propagation = Propagation.REQUIRES_NEW, readOnly = true)
+	public boolean pushEnabled(Long userId) {
+		return repository.findByUserId(userId)
+			.map(settings -> settings.isNotificationEnabled() && settings.isPushNotifications())
+			.orElse(true);
 	}
 
 	@Transactional(readOnly = true)

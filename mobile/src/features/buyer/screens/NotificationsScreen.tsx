@@ -3,18 +3,24 @@ import { StyleSheet, Text, View } from 'react-native';
 import { Card, EmptyState, Header, Icon, Screen } from '../../../components';
 import type { IconName } from '../../../components';
 import { useAsync } from '../../../hooks/useAsync';
+import { openTarget } from '../../../navigation/openTarget';
 import { useRootNavigation } from '../../../navigation/useRootNavigation';
 import { notificationService } from '../../../services/notificationService';
 import { colors, typography } from '../../../theme';
 import { AppNotification, NotificationKind } from '../../../types';
 import { formatListTime } from '../../../utils/dates';
+import { routeForNotification } from '../../../utils/notificationRoute';
 import { useAuth } from '../../auth/AuthProvider';
 import { useUnreadNotifications } from '../UnreadNotificationsProvider';
 
 const ICON: Record<NotificationKind, IconName> = {
   site_visit_booked: 'calendar-outline',
+  site_visit_updated: 'calendar-outline',
   property_status_changed: 'business-outline',
   new_message: 'chatbubble-outline',
+  builder_team_updated: 'people-outline',
+  subscription_updated: 'ribbon-outline',
+  lead_assigned: 'people-outline',
 };
 
 export function NotificationsScreen() {
@@ -32,12 +38,9 @@ export function NotificationsScreen() {
       reload();
       refresh();
     }
-    if (n.kind === 'new_message' && n.conversationId !== undefined) {
-      nav.navigate('Chat', { id: String(n.conversationId), title: 'Conversation' });
-    } else if (n.kind === 'site_visit_booked') {
-      nav.navigate('Bookings');
-    } else if (n.propertyId !== undefined) {
-      nav.navigate('SellerPropertyDetails', { id: String(n.propertyId) });
+    const target = routeForNotification(n);
+    if (target.screen !== 'Notifications') {
+      openTarget(nav, target);
     }
   }
 
@@ -57,10 +60,10 @@ export function NotificationsScreen() {
       {status === 'signedOut' ? <EmptyState title="Sign in to see your notifications" actionLabel="Sign In" onAction={() => nav.navigate('Login')} /> : null}
       {signedIn && error ? <EmptyState title="Could not load notifications" body={error.message} actionLabel="Retry" onAction={reload} /> : null}
       {signedIn && loading && !data ? <EmptyState title="Loading…" /> : null}
-      {signedIn && !loading && !error && list.length === 0 ? <EmptyState title="You are all caught up" body="Bookings and review decisions appear here." /> : null}
+      {signedIn && !loading && !error && list.length === 0 ? <EmptyState title="You are all caught up" body="Messages, bookings and other updates appear here." /> : null}
       {list.map(n => (
         <Card key={n.id} style={styles.card}>
-          <View style={styles.tile}><Icon name={ICON[n.kind]} size={20} /></View>
+          <View style={styles.tile}><Icon name={ICON[n.kind] ?? 'notifications-outline'} size={20} /></View>
           <View style={styles.flex}>
             <View style={styles.row}>
               <Text style={[typography.h3, styles.flex]} onPress={() => open(n)} accessibilityRole="button">{n.title}</Text>

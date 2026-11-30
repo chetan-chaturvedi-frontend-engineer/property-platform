@@ -159,6 +159,8 @@ app:
     conversation-create-user: { max-requests: 30, window: 1h }
     # Sending messages and marking conversations read.
     message-write-user: { max-requests: 600, window: 1h }
+    # Registering and removing push devices; the app registers once per start.
+    device-token-write-user: { max-requests: 120, window: 1h }
     # Marking notifications read and deleting them.
     notification-write-user: { max-requests: 600, window: 1h }
     # Own account changes: rename, change password, delete (the last two check the current password).
@@ -189,6 +191,10 @@ app:
     # true: notifications are created on a small background executor after the booking or review committed.
     # false (test profile): on the calling thread, so tests are deterministic.
     async: true
+  push:
+    fcm:
+      # Path of the Firebase service account JSON key (kept outside the repository). Blank: push is off.
+      credentials-file: ${FCM_CREDENTIALS_FILE:}
   subscription:
     # false: only free plans can be taken without payment (a payment gateway activates paid ones).
     # true (dev profile only): any plan activates immediately, so the seller flow works without a gateway.

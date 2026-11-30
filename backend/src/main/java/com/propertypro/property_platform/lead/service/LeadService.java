@@ -1,5 +1,8 @@
 package com.propertypro.property_platform.lead.service;
 
+import java.util.Objects;
+import org.springframework.context.ApplicationEventPublisher;
+import com.propertypro.property_platform.lead.event.LeadAssignedEvent;
 import com.propertypro.property_platform.common.exception.FieldValidationException;
 import com.propertypro.property_platform.common.phone.PhoneNumberNormalizer;
 import com.propertypro.property_platform.common.web.PageResponse;
@@ -77,6 +80,7 @@ public class LeadService {
 	private final LeadResponseMapper mapper;
 	private final PhoneNumberNormalizer phoneNumberNormalizer;
 	private final PropertyAmenityService amenityService;
+	private final ApplicationEventPublisher events;
 
 	@Transactional
 	public LeadResponse create(CurrentActor actor, CreateLeadRequest request) {
@@ -125,6 +129,7 @@ public class LeadService {
 		validate(lead);
 		leadRepository.saveAndFlush(lead);
 		log.info("Lead created leadId={} createdBy={} assignedTo={}", lead.getId(), actor.userId(), lead.getAssignedTo());
+		publishAssignment(lead, actor);
 		return mapper.toResponse(lead);
 	}
 
@@ -237,6 +242,9 @@ public class LeadService {
 		leadRepository.flush();
 		log.info("Lead assigned leadId={} by={} from={} to={}", lead.getId(), actor.userId(), previous,
 				lead.getAssignedTo());
+		if (!Objects.equals(previous, lead.getAssignedTo())) {
+			publishAssignment(lead, actor);
+		}
 		return mapper.toResponse(lead);
 	}
 
@@ -247,6 +255,13 @@ public class LeadService {
 		leadRepository.delete(lead);
 		leadRepository.flush();
 		log.info("Lead deleted leadId={} by={}", id, actor.userId());
+	}
+
+	private void publishAssignment(Lead lead, CurrentActor actor) {
+		Long assignee = lead.getAssignedTo();
+		if (assignee != null && !assignee.equals(actor.userId())) {
+			events.publishEvent(new LeadAssignedEvent(lead.getId(), assignee));
+		}
 	}
 
 	private PageResponse<LeadSummaryResponse> page(Specification<Lead> spec, Pageable pageable) {

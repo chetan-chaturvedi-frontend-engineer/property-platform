@@ -7,13 +7,14 @@ Honest status of what is done in code and what must still happen before submitti
 | Requirement | Status |
 | --- | --- |
 | React Native CLI (no Expo), TypeScript strict | Done |
-| Minimal Android permissions | Only `INTERNET` declared |
+| Minimal Android permissions | `INTERNET` and `POST_NOTIFICATIONS` declared (Firebase Messaging adds `WAKE_LOCK`, `ACCESS_NETWORK_STATE`) |
 | Release build is **not** debug-signed | Done: `android/app/build.gradle` reads `android/keystore.properties`; without it the release is left unsigned |
 | Code shrinking for release | `enableProguardInReleaseBuilds = true` (verify with a real release build) |
 | In-app account deletion (Play + App Store 5.1.1(v)) | Screen + `accountService.deleteAccount()`; needs a real `DELETE /account` endpoint |
 | Privacy policy / terms reachable in app | `Legal` screen (draft text) |
 | Auth tokens in OS keystore | `react-native-keychain` |
 | Cleartext traffic | Disabled in release by the RN template (`usesCleartextTraffic`) |
+| Push notifications | Code done; needs the Firebase and APNs setup in `../backend/docs/push-notifications-setup.md`. Declare the device token (Firebase Cloud Messaging) in Play Data safety and Apple App Privacy |
 | No third-party social login | So "Sign in with Apple" is not required |
 
 ## Must do before submission (not possible from code alone)

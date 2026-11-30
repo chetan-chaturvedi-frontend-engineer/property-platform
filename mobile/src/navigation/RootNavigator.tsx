@@ -30,6 +30,7 @@ import { SellerPropertyDetailsScreen } from '../features/seller/screens/SellerPr
 import { SellerRegistrationScreen } from '../features/seller/screens/SellerRegistrationScreen';
 import { BuyerTabs } from './BuyerTabs';
 import { SellerTabs } from './SellerTabs';
+import { markNavigationReady, navigationRef } from './navigationRef';
 import { navigationTheme } from './navigationTheme';
 import { RootStackParamList } from './types';
 
@@ -37,7 +38,7 @@ const Stack = createNativeStackNavigator<RootStackParamList>();
 
 export function RootNavigator() {
   return (
-    <NavigationContainer theme={navigationTheme}>
+    <NavigationContainer ref={navigationRef} theme={navigationTheme} onReady={markNavigationReady}>
       <Stack.Navigator initialRouteName="BuyerTabs" screenOptions={{ headerShown: false }}>
         <Stack.Screen name="BuyerTabs" component={BuyerTabs} />
         <Stack.Screen name="SellerTabs" component={SellerTabs} />
@@ -60,7 +61,8 @@ export function RootNavigator() {
         <Stack.Screen name="Settings" component={SettingsScreen} />
         <Stack.Screen name="Filters" component={FiltersScreen} options={{ presentation: 'modal' }} />
         <Stack.Screen name="EmiCalculator" component={EmiCalculatorScreen} />
-        <Stack.Screen name="Chat" component={ChatScreen} />
+        {/* One route per conversation, so opening another from a notification never reuses the chat on screen. */}
+        <Stack.Screen name="Chat" component={ChatScreen} getId={({ params }) => params.id} />
         <Stack.Screen name="Legal" component={LegalScreen} />
         <Stack.Screen name="Faq" component={FaqScreen} />
         <Stack.Screen name="DeleteAccount" component={DeleteAccountScreen} />

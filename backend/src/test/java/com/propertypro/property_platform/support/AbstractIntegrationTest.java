@@ -33,7 +33,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
-@Import(FakeOtpOutbox.Config.class)
+@Import({ FakeOtpOutbox.Config.class, FakePushSender.Config.class })
 public abstract class AbstractIntegrationTest {
 
 	protected static final String PASSWORD = "Str0ng!Pass";
@@ -61,6 +61,9 @@ public abstract class AbstractIntegrationTest {
 	@Autowired
 	protected InMemoryRateLimiter rateLimiter;
 
+	@Autowired
+	protected FakePushSender pushes;
+
 	/**
 	 * System logs are written in the background and lock system_logs before users. Listing system_logs
 	 * first in a TRUNCATE keeps that order, so a late write from the previous test cannot deadlock it.
@@ -70,6 +73,7 @@ public abstract class AbstractIntegrationTest {
 		jdbc.execute("TRUNCATE system_logs, refresh_tokens, auth_sessions, otp_challenges, users RESTART IDENTITY CASCADE");
 		rateLimiter.reset();
 		outbox.clear();
+		pushes.clear();
 	}
 
 	/** Includes a valid CSRF token, as the admin dashboard does; CSRF rules are tested in AdminAuthTests. */

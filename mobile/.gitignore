@@ -79,3 +79,7 @@ android/keystore.properties
 *.jks
 *.keystore
 !android/app/debug.keystore
+
+# Firebase project config (see ../backend/docs/push-notifications-setup.md)
+android/app/google-services.json
+ios/PropertyProApp/GoogleService-Info.plist

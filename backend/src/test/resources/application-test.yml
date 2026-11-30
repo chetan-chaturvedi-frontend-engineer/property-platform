@@ -6,6 +6,10 @@ spring:
 app:
   notification:
     async: false
+  # Never the real provider, whatever the environment says; tests record pushes with FakePushSender.
+  push:
+    fcm:
+      credentials-file: ""
   media:
     storage-root: ${java.io.tmpdir}/property-platform-test-media
     # Small limits keep size tests fast.

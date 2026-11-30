@@ -1,5 +1,7 @@
 package com.propertypro.property_platform.lead.service;
 
+import com.propertypro.property_platform.lead.event.SiteVisitUpdatedEvent.Change;
+import com.propertypro.property_platform.lead.event.SiteVisitUpdatedEvent;
 import com.propertypro.property_platform.common.exception.ApiException;
 import com.propertypro.property_platform.common.exception.FieldValidationException;
 import com.propertypro.property_platform.common.phone.PhoneNumberNormalizer;
@@ -180,7 +182,14 @@ public class SiteVisitService {
 		save(visit);
 		log.info("Site visit created visitId={} propertyId={} by={} assignId={}", visit.getId(), property.id(),
 				actor.userId(), visit.getAssignId());
-		return mapper.toResponse(visit, true);
+		SiteVisitResponse response = mapper.toResponse(visit, true);
+		events.publishEvent(new SiteVisitBookedEvent(visit.getId(), response.visitCode(), property.id(),
+				property.projectName(), unlessActor(visit.getBuilderId(), actor), unlessActor(visit.getUserId(), actor),
+				visit.getName(), visit.getVisitDate(), visit.getVisitTime()));
+		if (visit.getAssignId() != null && !visit.getAssignId().equals(visit.getBuilderId())) {
+			publishUpdate(visit, Change.ASSIGNED, actor, assignee(visit));
+		}
+		return response;
 	}
 
 	@Transactional(readOnly = true)
@@ -274,7 +283,8 @@ public class SiteVisitService {
 
 		LocalDate date = request.getVisitDate() == null ? visit.getVisitDate() : request.getVisitDate().orElseThrow();
 		LocalTime time = request.getVisitTime() == null ? visit.getVisitTime() : request.getVisitTime().orElseThrow();
-		if (!date.equals(visit.getVisitDate()) || !time.equals(visit.getVisitTime())) {
+		boolean moved = !date.equals(visit.getVisitDate()) || !time.equals(visit.getVisitTime());
+		if (moved) {
 			requireBookableSlot(date, time);
 			visit.schedule(date, time);
 		}
@@ -300,6 +310,9 @@ public class SiteVisitService {
 		});
 		save(visit);
 		log.info("Site visit updated visitId={} by={} fields={}", visit.getId(), actor.userId(), present);
+		if (moved) {
+			publishUpdate(visit, Change.RESCHEDULED, actor, participants(visit));
+		}
 		return mapper.toResponse(visit, found.internal());
 	}
 
@@ -325,6 +338,9 @@ public class SiteVisitService {
 		repository.flush();
 		log.info("Site visit assigned visitId={} by={} from={} to={}", visit.getId(), actor.userId(), previous,
 				visit.getAssignId());
+		if (visit.getAssignId() != null && !visit.getAssignId().equals(previous)) {
+			publishUpdate(visit, Change.ASSIGNED, actor, assignee(visit));
+		}
 		return mapper.toResponse(visit, found.internal());
 	}
 
@@ -376,6 +392,10 @@ public class SiteVisitService {
 		repository.flush();
 		log.info("Site visit status changed visitId={} by={} from={} to={}", visit.getId(), actor.userId(),
 				previous.getValue(), next.getValue());
+		if (next == SiteVisitStatus.CONFIRMED || next == SiteVisitStatus.CANCELLED) {
+			publishUpdate(visit, next == SiteVisitStatus.CONFIRMED ? Change.CONFIRMED : Change.CANCELLED, actor,
+					participants(visit));
+		}
 		return mapper.toResponse(visit, found.internal());
 	}
 
@@ -416,6 +436,42 @@ public class SiteVisitService {
 		repository.delete(visit);
 		repository.flush();
 		log.info("Site visit deleted visitId={} by={}", id, actor.userId());
+	}
+
+	/** Everyone on the visit; someone in two roles is listed once, with the first. */
+	private static Map<Long, SiteVisitUpdatedEvent.Relation> participants(SiteVisit visit) {
+		Map<Long, SiteVisitUpdatedEvent.Relation> participants = new LinkedHashMap<>();
+		if (visit.getUserId() != null) {
+			participants.put(visit.getUserId(), SiteVisitUpdatedEvent.Relation.VISITOR);
+		}
+		participants.putIfAbsent(visit.getBuilderId(), SiteVisitUpdatedEvent.Relation.BUILDER);
+		if (visit.getAssignId() != null) {
+			participants.putIfAbsent(visit.getAssignId(), SiteVisitUpdatedEvent.Relation.ASSIGNEE);
+		}
+		return participants;
+	}
+
+	private static Map<Long, SiteVisitUpdatedEvent.Relation> assignee(SiteVisit visit) {
+		SiteVisitUpdatedEvent.Relation relation = visit.getAssignId().equals(visit.getBuilderId()) ? SiteVisitUpdatedEvent.Relation.BUILDER : SiteVisitUpdatedEvent.Relation.ASSIGNEE;
+		return Map.of(visit.getAssignId(), relation);
+	}
+
+	private static Long unlessActor(Long userId, CurrentActor actor) {
+		return Objects.equals(userId, actor.userId()) ? null : userId;
+	}
+
+	/** Tells the given users, except the one making the change. */
+	private void publishUpdate(SiteVisit visit, Change change, CurrentActor actor, Map<Long, SiteVisitUpdatedEvent.Relation> users) {
+		Map<Long, SiteVisitUpdatedEvent.Relation> recipients = new LinkedHashMap<>(users);
+		recipients.remove(actor.userId());
+		if (recipients.isEmpty()) {
+			return;
+		}
+		PropertyReference property = propertyReferenceService.findAll(Set.of(visit.getPropertyId()))
+			.get(visit.getPropertyId());
+		events.publishEvent(new SiteVisitUpdatedEvent(visit.getId(), visit.getPropertyId(),
+				property == null ? "a property" : property.projectName(), change, visit.getVisitDate(),
+				visit.getVisitTime(), recipients));
 	}
 
 	private Access lockForAction(Long id, CurrentActor actor, boolean admin, String own, String any) {

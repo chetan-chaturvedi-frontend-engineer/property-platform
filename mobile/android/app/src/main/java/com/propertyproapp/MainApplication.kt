@@ -1,6 +1,9 @@
 package com.propertyproapp
 
 import android.app.Application
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.os.Build
 import com.facebook.react.PackageList
 import com.facebook.react.ReactApplication
 import com.facebook.react.ReactHost
@@ -22,6 +25,19 @@ class MainApplication : Application(), ReactApplication {
 
   override fun onCreate() {
     super.onCreate()
+    createNotificationChannel()
     loadReactNative(this)
+  }
+
+  /** The channel pushes arrive on (firebase.json names it); high importance so they appear as a heads-up. */
+  private fun createNotificationChannel() {
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+      val channel = NotificationChannel(
+        "updates",
+        getString(R.string.notification_channel_updates),
+        NotificationManager.IMPORTANCE_HIGH,
+      )
+      getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
+    }
   }
 }

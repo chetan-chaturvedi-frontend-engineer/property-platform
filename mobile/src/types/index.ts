@@ -1,5 +1,19 @@
 export type PossessionStatus = 'Ready to Move' | 'Under Construction' | 'New Launch';
 
+/** A point on the map, in decimal degrees. */
+export interface Coordinate {
+  latitude: number;
+  longitude: number;
+}
+
+/** Visible map area, sent to the backend as minLat/maxLat/minLng/maxLng. */
+export interface MapBounds {
+  minLat: number;
+  maxLat: number;
+  minLng: number;
+  maxLng: number;
+}
+
 export interface Property {
   /** Public slug: the route param and the key for the detail endpoint. */
   id: string;
@@ -21,6 +35,10 @@ export interface Property {
   rating?: number;
   photos: number;
   tone: number;
+  /** Map position; absent until the owner sets one. */
+  coordinate?: Coordinate;
+  /** Short price shown on the map pin, e.g. "₹1.2 Cr". */
+  pinLabel: string;
 }
 
 export interface Unit {
@@ -264,6 +282,9 @@ export interface PropertyDraft {
   city: string;
   state: string;
   pincode: string;
+  /** Map pin; both or neither. Optional, so listings without one just stay off the map. */
+  latitude?: number;
+  longitude?: number;
   description: string;
   projectStatus: PossessionStatus;
   amenityIds: number[];
@@ -276,7 +297,35 @@ export interface SellerEngagement {
   saves: number;
 }
 
-export type NotificationKind = 'site_visit_booked' | 'property_status_changed' | 'new_message';
+export type NotificationKind =
+  | 'site_visit_booked'
+  | 'site_visit_updated'
+  | 'property_status_changed'
+  | 'new_message'
+  | 'builder_team_updated'
+  | 'subscription_updated'
+  | 'lead_assigned';
+
+/** What the recipient of a site visit notification is to that visit. */
+export type VisitRelation = 'visitor' | 'builder' | 'assignee';
+
+/** What decides which screen a notification opens, from the bell or from a push. */
+export interface NotificationLink {
+  /** A kind this version does not know opens the notification list. */
+  kind: NotificationKind | string;
+  propertyId?: number;
+  conversationId?: number;
+  relation?: VisitRelation;
+}
+
+/** A push received from the server. */
+export interface PushNotification extends NotificationLink {
+  title: string;
+  body: string;
+  /** The recipient; a phone signed in to another account ignores the push. */
+  userId?: number;
+  notificationId?: number;
+}
 
 export interface AppNotification {
   id: number;
@@ -289,4 +338,5 @@ export interface AppNotification {
   /** Ids for opening the related screen. */
   propertyId?: number;
   conversationId?: number;
+  relation?: VisitRelation;
 }

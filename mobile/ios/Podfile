@@ -8,7 +8,9 @@ require Pod::Executable.execute_command('node', ['-p',
 platform :ios, min_ios_version_supported
 prepare_react_native_project!
 
-linkage = ENV['USE_FRAMEWORKS']
+# React Native Firebase (push notifications) takes the Firebase SDK through Swift Package Manager, which needs
+# dynamic frameworks.
+linkage = ENV['USE_FRAMEWORKS'] || 'dynamic'
 if linkage != nil
   Pod::UI.puts "Configuring Pod with #{linkage}ally linked Frameworks".green
   use_frameworks! :linkage => linkage.to_sym
@@ -30,6 +32,20 @@ target 'PropertyProApp' do
       :mac_catalyst_enabled => false,
       # :ccache_enabled => true
     )
+
+    # With dynamic frameworks every pod links on its own, and these podspecs do not name everything they use
+    # (static libraries resolved it when linking the app).
+    missing_links = {
+      'react-native-razorpay' => ['Razorpay', 'RazorpayCore'],
+      'react-native-image-picker' => ['MobileCoreServices', 'UniformTypeIdentifiers'],
+    }
+    installer.pods_project.targets.each do |target|
+      frameworks = missing_links[target.name] or next
+      flags = frameworks.map { |name| "-framework \"#{name}\"" }.join(' ')
+      target.build_configurations.each do |build_config|
+        build_config.build_settings['OTHER_LDFLAGS'] = "$(inherited) #{flags}"
+      end
+    end
 
     # Some third-party pod targets still declare iOS 9, which current Xcode versions refuse to build.
     installer.pods_project.targets.each do |target|

@@ -1,5 +1,10 @@
 package com.propertypro.property_platform.builderteam.service;
 
+import java.util.Map;
+import org.springframework.context.ApplicationEventPublisher;
+import com.propertypro.property_platform.user.dto.UserSummary;
+import com.propertypro.property_platform.builderteam.event.BuilderTeamChangedEvent.Change;
+import com.propertypro.property_platform.builderteam.event.BuilderTeamChangedEvent;
 import com.propertypro.property_platform.builderteam.domain.BuilderTeamMember;
 import com.propertypro.property_platform.builderteam.domain.BuilderTeamStatus;
 import com.propertypro.property_platform.builderteam.dto.AdminCreateBuilderTeamMemberRequest;
@@ -91,6 +96,7 @@ public class BuilderTeamService {
 	private final UserAccountService userAccountService;
 	private final PhoneNumberNormalizer phoneNumberNormalizer;
 	private final Clock clock;
+	private final ApplicationEventPublisher events;
 
 	// ---- Builder (app) ----
 
@@ -118,6 +124,7 @@ public class BuilderTeamService {
 		save(member);
 		log.info("Builder team member invited memberId={} builderId={} employeeId={} role={}", member.getId(),
 				builderId, employeeId, member.getRole());
+		publishChange(member, Change.INVITED, actor, false, true);
 		return mapper.toResponse(member, View.BUILDER);
 	}
 
@@ -169,6 +176,7 @@ public class BuilderTeamService {
 		log.info("Builder team member created by admin memberId={} by={} builderId={} employeeId={} status={}",
 				member.getId(), actor.userId(), member.getBuilderId(), member.getEmployeeId(),
 				member.getStatus().getValue());
+		publishChange(member, active ? Change.ACTIVATED : Change.INVITED, actor, active, true);
 		return mapper.toResponse(member, View.ADMIN);
 	}
 
@@ -259,6 +267,13 @@ public class BuilderTeamService {
 		repository.flush();
 		log.info("Builder team member updated memberId={} by={} admin={} fields={} status={}->{}", member.getId(),
 				actor.userId(), admin, present, previous.getValue(), member.getStatus().getValue());
+		if (previous != member.getStatus()) {
+			publishChange(member, switch (member.getStatus()) {
+				case ACTIVE -> Change.ACTIVATED;
+				case INACTIVE -> Change.DEACTIVATED;
+				default -> Change.REVOKED;
+			}, actor, true, true);
+		}
 		return mapper.toResponse(member, admin ? View.ADMIN : View.BUILDER);
 	}
 
@@ -270,7 +285,8 @@ public class BuilderTeamService {
 	@Transactional
 	public void delete(Long id, CurrentActor actor, boolean admin) {
 		BuilderTeamMember member = lockForAction(id, actor, admin, BUILDER_TEAM_DELETE, BUILDER_TEAM_DELETE_ANY);
-		if (member.getStatus().isOpen()) {
+		boolean wasOpen = member.getStatus().isOpen();
+		if (wasOpen) {
 			member.revoke();
 			// Written before the soft delete, which would otherwise replace the pending update.
 			repository.flush();
@@ -279,6 +295,9 @@ public class BuilderTeamService {
 		repository.flush();
 		log.info("Builder team member removed memberId={} by={} admin={} builderId={} employeeId={}", id,
 				actor.userId(), admin, member.getBuilderId(), member.getEmployeeId());
+		if (wasOpen) {
+			publishChange(member, Change.REMOVED, actor, true, true);
+		}
 	}
 
 	// ---- Employee (app) ----
@@ -309,6 +328,7 @@ public class BuilderTeamService {
 		repository.flush();
 		log.info("Builder team invitation accepted memberId={} employeeId={} builderId={}", id, actor.userId(),
 				member.getBuilderId());
+		publishChange(member, Change.ACCEPTED, actor, true, false);
 		return mapper.toResponse(member, View.EMPLOYEE);
 	}
 
@@ -320,6 +340,7 @@ public class BuilderTeamService {
 		repository.flush();
 		log.info("Builder team invitation rejected memberId={} employeeId={} builderId={}", id, actor.userId(),
 				member.getBuilderId());
+		publishChange(member, Change.REJECTED, actor, true, false);
 		return mapper.toResponse(member, View.EMPLOYEE);
 	}
 
@@ -346,6 +367,26 @@ public class BuilderTeamService {
 			}
 			default -> throw BuilderTeamExceptions.invalidStatusTransition(current, next);
 		}
+	}
+
+	/** Tells the chosen sides of the membership, leaving out whoever made the change. */
+	private void publishChange(BuilderTeamMember member, Change change, CurrentActor actor, boolean tellBuilder,
+			boolean tellEmployee) {
+		Long builder = tellBuilder && !member.getBuilderId().equals(actor.userId()) ? member.getBuilderId() : null;
+		Long employee = tellEmployee && !member.getEmployeeId().equals(actor.userId()) ? member.getEmployeeId() : null;
+		if (builder == null && employee == null) {
+			return;
+		}
+		Map<Long, UserSummary> names = userAccountService
+			.findSummaries(List.of(member.getBuilderId(), member.getEmployeeId()));
+		events.publishEvent(new BuilderTeamChangedEvent(member.getId(), change,
+				nameOf(names, member.getBuilderId(), "A builder"),
+				nameOf(names, member.getEmployeeId(), "A team member"), builder, employee));
+	}
+
+	private static String nameOf(Map<Long, UserSummary> names, Long userId, String fallback) {
+		UserSummary user = names.get(userId);
+		return user == null || user.fullName() == null ? fallback : user.fullName();
 	}
 
 	/** A free seat on the builder's subscription, holding its row lock until the transaction ends. */
