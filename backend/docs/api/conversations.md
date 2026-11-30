@@ -5,7 +5,7 @@ Base path `/api/v1`. Interactive OpenAPI docs: `/swagger-ui.html` (dev profile o
 A buyer asks the owner of a published property ("Enquire now") and the two exchange text messages. One conversation
 per buyer and property. Only the two participants can see or write to it; everyone else gets **404**
 `conversation_not_found` (never 403, so ids cannot be probed). Other users are only ever `{ id, fullName }`: no email,
-no phone. The app polls for new messages (`after=<id>`); there is no push channel.
+no phone. Messages are pushed live over the WebSocket described in `conversations-websocket.md`; `after=<id>` polling stays as the fallback when the socket is down.
 
 ## Authentication and authorization
 

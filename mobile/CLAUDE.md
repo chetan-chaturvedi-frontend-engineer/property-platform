@@ -25,7 +25,7 @@ iOS builds need macOS + Xcode (`cd ios && bundle install && bundle exec pod inst
 
 ## API
 
-Uses the backend in `../backend`; endpoint contracts are in `../backend/docs/api`. Every service calls `apiClient` except chat, which still returns the fixtures in `src/services/mockData.ts` because the backend has no messaging endpoints yet. Replace the chat service body and delete the mock file when they exist. Map API shapes to app types in `src/services/mappers/`, keep wire types in `src/types/api.ts`.
+Uses the backend in `../backend`; endpoint contracts are in `../backend/docs/api`. Every service calls `apiClient`. Chat also uses the WebSocket in `src/services/realtime/chatSocket.ts` (shared by `ChatSocketProvider`; contract in `../backend/docs/api/conversations-websocket.md`); REST stays the fallback when it is down. Map API shapes to app types in `src/services/mappers/`, keep wire types in `src/types/api.ts`.
 
 ## Releases
 

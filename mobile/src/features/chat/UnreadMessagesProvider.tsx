@@ -1,7 +1,8 @@
-import React, { createContext, useContext, useMemo } from 'react';
+import React, { createContext, useContext, useEffect, useMemo } from 'react';
 import { usePolledCount } from '../../hooks/usePolledCount';
 import { chatService } from '../../services/chatService';
 import { useAuth } from '../auth/AuthProvider';
+import { useChatSocket } from './ChatSocketProvider';
 
 interface UnreadValue {
   unread: number;
@@ -10,10 +11,23 @@ interface UnreadValue {
 
 const UnreadMessagesContext = createContext<UnreadValue | undefined>(undefined);
 
-/** Unread messages across all conversations, for the Chats tab badge; polled a little faster than notifications. */
+/**
+ * Unread messages across all conversations, for the Chats tab badge. The chat socket pushes the total; polling stays
+ * as the fallback (fast while the socket is down, a slow safety net while it is up).
+ */
 export function UnreadMessagesProvider({ children }: { children: React.ReactNode }) {
   const { status } = useAuth();
-  const { count, refresh } = usePolledCount(chatService.unreadCount, status === 'signedIn', 20_000);
+  const { client, connected } = useChatSocket();
+  const { count, refresh, setCount } = usePolledCount(chatService.unreadCount, status === 'signedIn', connected ? 120_000 : 20_000);
+  useEffect(
+    () =>
+      client.subscribe(event => {
+        if (event.type === 'ready' || event.type === 'unread') {
+          setCount(event.unread);
+        }
+      }),
+    [client, setCount],
+  );
   const value = useMemo(() => ({ unread: count, refresh }), [count, refresh]);
   return <UnreadMessagesContext.Provider value={value}>{children}</UnreadMessagesContext.Provider>;
 }

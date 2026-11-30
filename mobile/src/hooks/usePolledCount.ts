@@ -29,5 +29,5 @@ export function usePolledCount(load: () => Promise<number>, enabled: boolean, in
     };
   }, [enabled, intervalMs, refresh]);
 
-  return { count, refresh };
+  return { count, refresh, setCount };
 }
