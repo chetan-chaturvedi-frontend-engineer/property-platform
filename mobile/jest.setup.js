@@ -29,3 +29,20 @@ jest.mock('react-native-maps', () => {
     PROVIDER_GOOGLE: 'google',
   };
 });
+
+// No Firebase project in tests: push is off unless a test configures these mocks.
+jest.mock('@react-native-firebase/app', () => ({ getApps: jest.fn(() => []) }));
+
+jest.mock('@react-native-firebase/messaging', () => ({
+  AuthorizationStatus: { NOT_DETERMINED: -1, DENIED: 0, AUTHORIZED: 1, PROVISIONAL: 2 },
+  getMessaging: jest.fn(() => ({})),
+  getToken: jest.fn(),
+  deleteToken: jest.fn(),
+  requestPermission: jest.fn(),
+  hasPermission: jest.fn(),
+  onTokenRefresh: jest.fn(),
+  onMessage: jest.fn(),
+  onNotificationOpenedApp: jest.fn(),
+  getInitialNotification: jest.fn(),
+  setBackgroundMessageHandler: jest.fn(),
+}));

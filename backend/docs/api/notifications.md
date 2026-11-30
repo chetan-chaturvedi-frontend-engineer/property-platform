@@ -37,17 +37,30 @@ limited (600 per hour per user, **429**).
   "page": 0, "size": 20, "totalElements": 1, "totalPages": 1 }
 ```
 
-`data` holds ids for deep links, never personal details; it is `null` when empty.
+`type` is one of the values in the table below; clients should tolerate new ones. `data` holds ids for deep links,
+never personal details; it is `null` when empty.
 
 ## What creates a notification
 
-| Event | `type` | Who is notified |
-|---|---|---|
-| A visitor books a site visit on a published property | `site_visit_booked` | the builder ("New site visit booked") and the visitor ("Site visit booked") |
-| Someone other than the owner approves, rejects, publishes or suspends a property | `property_status_changed` | the owner; the body names the property and the reason, if any |
-| A message arrives for someone with no unread messages in that conversation | `new_message` | the recipient; the body is "Sender (Property): preview" and `data` has `conversationId` and `propertyId`. Further messages in the same unread stretch add no notification |
+Every notification is also sent as a push to the user's registered devices (see `push-notifications.md`).
+
+| Event | `type` | Who is notified | `data` |
+|---|---|---|---|
+| A visitor books a site visit on a published property | `site_visit_booked` | the builder ("New site visit booked") and the visitor ("Site visit booked") | `propertyId`, `visitId`, `relation` |
+| An admin creates a site visit | `site_visit_booked` | the builder and the visitor account, if any, except whoever created it | `propertyId`, `visitId`, `relation` |
+| A site visit is confirmed, cancelled, or moved to another date or time | `site_visit_updated` | builder, visitor and assignee, except whoever made the change. Completed and no-show send nothing | `propertyId`, `visitId`, `relation` |
+| A site visit is assigned (also when an admin creates it with an assignee other than the builder) | `site_visit_updated` | the new assignee, unless they assigned themselves | `propertyId`, `visitId`, `relation` |
+| Someone other than the owner approves, rejects, publishes or suspends a property | `property_status_changed` | the owner; the body names the property and the reason, if any | `propertyId` |
+| Someone other than the owner approves or rejects the legal approval | `property_status_changed` | the owner | `propertyId` |
+| A message (including a first enquiry) arrives for someone with no unread messages in that conversation | `new_message` | the recipient; the body is "Sender (Property): preview". Further messages in the same unread stretch add no notification | `conversationId`, `propertyId` |
+| A builder team invitation, answer, activation, deactivation, revocation or removal | `builder_team_updated` | the other side: the member and/or the builder, never whoever made the change. Role and permission edits send nothing | `teamMemberId` |
+| A subscription payment is first marked paid (app verification or gateway webhook) | `subscription_updated` | the payer; says whether the plan was activated | `paymentId` |
+| A lead is created with, or changed to, an assignee other than the person doing it | `lead_assigned` | the assignee; no customer details | `leadId` |
+
+`relation` is what the recipient is to the visit: `visitor`, `builder` or `assignee`.
 
 Creation runs after the originating transaction committed (`@TransactionalEventListener` `AFTER_COMMIT`) and off the
 request thread, so a notification failure can never undo a booking or a review decision. A user who switched
 notifications off in their settings (`notificationEnabled = false`) receives none. Adding a type needs the Java enum
-value, the `chk_notifications_type` constraint and a producer.
+value, the `chk_notifications_type` constraint and a producer, plus a tap route in the app
+(`mobile/src/utils/notificationRoute.ts`).

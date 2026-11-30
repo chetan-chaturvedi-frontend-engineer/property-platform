@@ -1,5 +1,7 @@
 package com.propertypro.property_platform.transaction.service;
 
+import org.springframework.context.ApplicationEventPublisher;
+import com.propertypro.property_platform.transaction.event.SubscriptionPaymentSettledEvent;
 import com.propertypro.property_platform.common.exception.ApiException;
 import com.propertypro.property_platform.security.CurrentActor;
 import com.propertypro.property_platform.subscription.domain.SubscriptionPlan;
@@ -51,6 +53,7 @@ public class PaymentService {
 	private final PaymentRepository paymentRepository;
 	private final ObjectMapper objectMapper;
 	private final Clock clock;
+	private final ApplicationEventPublisher events;
 
 	/** Creates a Razorpay order for the plan. The order is created outside the DB transaction (no lock held on a remote call). */
 	public CheckoutResponse checkout(CurrentActor actor, CheckoutRequest request) {
@@ -153,6 +156,10 @@ public class PaymentService {
 					payment.getProviderOrderId());
 		}
 		paymentRepository.save(payment);
+		String planTitle = planRepository.findById(payment.getSubscriptionPlanId()).map(SubscriptionPlan::getTitle)
+			.orElse("subscription");
+		events.publishEvent(new SubscriptionPaymentSettledEvent(payment.getUserId(), payment.getId(), planTitle,
+				subscription != null));
 		log.info("Payment settled userId={} orderId={} paymentId={}", payment.getUserId(),
 				payment.getProviderOrderId(), paymentId);
 		return new PaymentResultResponse("paid", subscription);

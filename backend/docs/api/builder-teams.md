@@ -216,5 +216,5 @@ Same body as the builder PATCH; `status: active` also activates a pending invita
 
 - Team members acting on the builder's data: stored `permissions` are not yet applied by the property,
   lead or site visit modules.
-- Notifications to the invited employee, an employee "leave team" action, and activity log entries (the
+- An employee "leave team" action, and activity log entries (the
   activity log module does not exist yet; actions are written to the application log).

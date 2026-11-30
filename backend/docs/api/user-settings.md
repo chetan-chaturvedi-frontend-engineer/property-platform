@@ -119,4 +119,5 @@ RFC 9457 `ProblemDetail` with a stable `code`:
 ## Not covered yet
 
 - `language` is checked for format only; there is no list of languages the apps support.
-- Notification senders do not read these switches yet (the notification module does not exist).
+- `notificationEnabled = false` stops in-app and push notifications; `pushNotifications = false` stops pushes only
+  (see `push-notifications.md`). Nothing reads `emailNotifications` or `smsNotifications` yet.

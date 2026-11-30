@@ -91,6 +91,8 @@ SMTP_HOST=
 SMTP_PORT=587
 SMTP_USERNAME=
 SMTP_PASSWORD=
+# Optional push notifications (docs/push-notifications-setup.md); leave blank to keep them off.
+FCM_CREDENTIALS_FILE=
 EOF
 sudo chmod 600 /etc/property.env
 ```

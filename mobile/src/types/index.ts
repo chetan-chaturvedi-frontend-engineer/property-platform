@@ -297,7 +297,35 @@ export interface SellerEngagement {
   saves: number;
 }
 
-export type NotificationKind = 'site_visit_booked' | 'property_status_changed' | 'new_message';
+export type NotificationKind =
+  | 'site_visit_booked'
+  | 'site_visit_updated'
+  | 'property_status_changed'
+  | 'new_message'
+  | 'builder_team_updated'
+  | 'subscription_updated'
+  | 'lead_assigned';
+
+/** What the recipient of a site visit notification is to that visit. */
+export type VisitRelation = 'visitor' | 'builder' | 'assignee';
+
+/** What decides which screen a notification opens, from the bell or from a push. */
+export interface NotificationLink {
+  /** A kind this version does not know opens the notification list. */
+  kind: NotificationKind | string;
+  propertyId?: number;
+  conversationId?: number;
+  relation?: VisitRelation;
+}
+
+/** A push received from the server. */
+export interface PushNotification extends NotificationLink {
+  title: string;
+  body: string;
+  /** The recipient; a phone signed in to another account ignores the push. */
+  userId?: number;
+  notificationId?: number;
+}
 
 export interface AppNotification {
   id: number;
@@ -310,4 +338,5 @@ export interface AppNotification {
   /** Ids for opening the related screen. */
   propertyId?: number;
   conversationId?: number;
+  relation?: VisitRelation;
 }

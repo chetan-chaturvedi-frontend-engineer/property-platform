@@ -1,5 +1,5 @@
 import React from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { KeyboardAvoidingView, ScrollView, StyleSheet, View } from 'react-native';
 import { Edge, SafeAreaView } from 'react-native-safe-area-context';
 import { colors } from '../theme';
 
@@ -12,6 +12,10 @@ interface ScreenProps {
   edges?: Edge[];
 }
 
+/**
+ * The frame of every screen. It shrinks above the on-screen keyboard (Android draws edge to edge, so the window
+ * does not resize by itself), keeping the focused field and the footer reachable.
+ */
 export function Screen({
   children,
   scroll = true,
@@ -21,14 +25,20 @@ export function Screen({
 }: ScreenProps) {
   return (
     <SafeAreaView style={[styles.flex, { backgroundColor }]} edges={edges}>
-      {scroll ? (
-        <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-          {children}
-        </ScrollView>
-      ) : (
-        <View style={styles.flex}>{children}</View>
-      )}
-      {footer ? <View style={styles.footer}>{footer}</View> : null}
+      <KeyboardAvoidingView style={styles.flex} behavior="padding">
+        {scroll ? (
+          <ScrollView
+            contentContainerStyle={styles.content}
+            showsVerticalScrollIndicator={false}
+            // A button works on the first tap while the keyboard is open.
+            keyboardShouldPersistTaps="handled">
+            {children}
+          </ScrollView>
+        ) : (
+          <View style={styles.flex}>{children}</View>
+        )}
+        {footer ? <View style={styles.footer}>{footer}</View> : null}
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }

@@ -32,6 +32,9 @@ import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.stream.Collectors;
+import java.util.Set;
+import java.util.Collection;
 
 /**
  * Sessions, short-lived access tokens (JWT) and rotating refresh tokens. A refresh token can be
@@ -90,6 +93,13 @@ public class TokenService {
 		revokeSession(sessionId, reason);
 		systemLog.record(SystemLogEntry.success(SystemLogModules.AUTHENTICATION, "User logged out")
 			.withAdditionalData(Map.of("reason", reason)));
+	}
+
+	/** Which of these sessions of the user are still live (not logged out, expired, or of a blocked account). */
+	@Transactional(readOnly = true)
+	public Set<UUID> activeSessionIds(Long userId, Collection<UUID> sessionIds) {
+		Instant now = clock.instant();
+		return sessionIds.stream().filter(id -> sessionRepository.isActive(id, userId, now)).collect(Collectors.toSet());
 	}
 
 	/** Logs the user out everywhere; call when credentials change or the account is blocked. */

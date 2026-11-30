@@ -6,6 +6,7 @@ import { UnreadMessagesProvider } from './src/features/chat/UnreadMessagesProvid
 import { UnreadNotificationsProvider } from './src/features/buyer/UnreadNotificationsProvider';
 import { SavedPropertiesProvider } from './src/features/buyer/SavedPropertiesProvider';
 import { PropertyFiltersProvider } from './src/features/buyer/PropertyFiltersProvider';
+import { PushNotificationsProvider } from './src/features/notifications/PushNotificationsProvider';
 import { RootNavigator } from './src/navigation/RootNavigator';
 
 export default function App() {
@@ -17,7 +18,9 @@ export default function App() {
           <UnreadMessagesProvider>
             <SavedPropertiesProvider>
               <PropertyFiltersProvider>
-                <RootNavigator />
+                <PushNotificationsProvider>
+                  <RootNavigator />
+                </PushNotificationsProvider>
               </PropertyFiltersProvider>
             </SavedPropertiesProvider>
           </UnreadMessagesProvider>

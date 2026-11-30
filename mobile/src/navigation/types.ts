@@ -1,9 +1,10 @@
+import type { NavigatorScreenParams } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { OtpPurpose } from '../types';
 
 export type RootStackParamList = {
   BuyerTabs: undefined;
-  SellerTabs: undefined;
+  SellerTabs: NavigatorScreenParams<SellerTabParamList> | undefined;
   // Auth
   Login: { identifier?: string; notice?: string } | undefined;
   Register: undefined;
