@@ -27,6 +27,10 @@ iOS builds need macOS + Xcode (`cd ios && bundle install && bundle exec pod inst
 
 Uses the backend in `../backend`; endpoint contracts are in `../backend/docs/api`. Every service calls `apiClient` except chat, which still returns the fixtures in `src/services/mockData.ts` because the backend has no messaging endpoints yet. Replace the chat service body and delete the mock file when they exist. Map API shapes to app types in `src/services/mappers/`, keep wire types in `src/types/api.ts`.
 
+## Push notifications
+
+`src/services/pushService.ts` is the only place that touches Firebase; `PushNotificationsProvider` registers the device and handles pushes. A new notification type needs a tap route in `src/utils/notificationRoute.ts` and an icon in `NotificationsScreen`. Without `google-services.json` / `GoogleService-Info.plist` (git-ignored, never commit them) the app builds and runs with push off; setup is in `../backend/docs/push-notifications-setup.md`. iOS builds use dynamic frameworks (required by React Native Firebase).
+
 ## Releases
 
 See `STORE_READINESS.md` for the Google Play / App Store checklist. Release builds are signed from `android/keystore.properties` (git-ignored); without it the release build is left unsigned.

@@ -64,5 +64,7 @@ public record RateLimitProperties(
 		/** Admin user management writes: create, update and delete. */
 		RateLimit userManagementWriteUser,
 		/** Admin role management writes: create, update and delete. */
-		RateLimit roleWriteUser) {
+		RateLimit roleWriteUser,
+		/** Registering and removing push devices. */
+		RateLimit deviceTokenWriteUser) {
 }

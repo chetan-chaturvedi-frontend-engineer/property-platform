@@ -1,5 +1,7 @@
 /** Wire shapes of the backend public property API (see backend/docs/api/properties.md). */
 
+import type { NotificationKind, VisitRelation } from '.';
+
 export type ApiApartmentType = '1bhk' | '2bhk' | '3bhk' | '4bhk' | 'penthouse';
 export type ApiProjectStatus =
   | 'upcoming'
@@ -274,10 +276,10 @@ export interface ApiOwnerPropertyDetail {
 
 export interface ApiNotification {
   id: number;
-  type: 'site_visit_booked' | 'property_status_changed' | 'new_message';
+  type: NotificationKind;
   title: string;
   body: string;
-  data: { propertyId?: number; visitId?: number; conversationId?: number } | null;
+  data: { propertyId?: number; visitId?: number; conversationId?: number; relation?: VisitRelation } | null;
   read: boolean;
   createdAt: string;
 }

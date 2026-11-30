@@ -2,6 +2,7 @@ import { OtpPurpose, User } from '../types';
 import { ApiMessage, ApiTokenResponse, ApiUser, ApiVerificationStatus } from '../types/api';
 import { apiClient } from './api/apiClient';
 import { getAccessToken } from './api/tokenManager';
+import { pushService } from './pushService';
 import { secureStorage } from './storage/secureStorage';
 
 export interface RegisterInput {
@@ -62,6 +63,7 @@ export const authService = {
 
   /** Ends the server session (best effort) and always clears local credentials. */
   async signOut(): Promise<void> {
+    await pushService.unregister();
     try {
       await apiClient.post<ApiMessage>('/auth/logout');
     } catch {

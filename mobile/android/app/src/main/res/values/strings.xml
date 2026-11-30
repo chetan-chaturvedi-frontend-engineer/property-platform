@@ -1,3 +1,4 @@
 <resources>
     <string name="app_name">Dwellery</string>
+    <string name="notification_channel_updates">Updates</string>
 </resources>

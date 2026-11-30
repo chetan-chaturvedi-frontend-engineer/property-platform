@@ -1,5 +1,6 @@
 package com.propertypro.property_platform.property.service;
 
+import com.propertypro.property_platform.property.event.PropertyLegalStatusChangedEvent;
 import com.propertypro.property_platform.common.exception.FieldValidationException;
 import com.propertypro.property_platform.property.domain.LegalApprovalStatus;
 import com.propertypro.property_platform.property.domain.PropertyProject;
@@ -124,6 +125,8 @@ public class PropertyPublicationService {
 					cleanReason);
 			project.touch(clock.instant());
 			projectRepository.saveAndFlush(project);
+			events.publishEvent(new PropertyLegalStatusChangedEvent(project.getId(), project.getUserId(),
+					project.getProjectName(), status.getValue(), cleanReason, actor.userId()));
 		}
 		return mapper.toResponse(project);
 	}

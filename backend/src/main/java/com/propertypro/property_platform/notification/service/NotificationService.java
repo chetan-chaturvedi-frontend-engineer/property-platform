@@ -5,12 +5,14 @@ import com.propertypro.property_platform.notification.domain.Notification;
 import com.propertypro.property_platform.notification.domain.NotificationType;
 import com.propertypro.property_platform.notification.dto.NotificationResponse;
 import com.propertypro.property_platform.notification.dto.UnreadCountResponse;
+import com.propertypro.property_platform.notification.event.NotificationCreatedEvent;
 import com.propertypro.property_platform.notification.exception.NotificationExceptions;
 import com.propertypro.property_platform.notification.repository.NotificationRepository;
 import com.propertypro.property_platform.security.CurrentActor;
 import com.propertypro.property_platform.user.service.UserSettingsService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -37,6 +39,7 @@ public class NotificationService {
 	private final NotificationRepository repository;
 	private final UserSettingsService userSettings;
 	private final Clock clock;
+	private final ApplicationEventPublisher events;
 
 	@Transactional(readOnly = true)
 	public PageResponse<NotificationResponse> list(CurrentActor actor, boolean unreadOnly, Pageable pageable) {
@@ -88,7 +91,9 @@ public class NotificationService {
 			log.debug("Notification skipped, switched off by the user userId={} type={}", userId, type.getValue());
 			return;
 		}
-		repository.save(new Notification(userId, type, title, body, data));
+		Notification saved = repository.save(new Notification(userId, type, title, body, data));
+		events.publishEvent(new NotificationCreatedEvent(saved.getId(), userId, type, saved.getTitle(),
+				saved.getBody(), saved.getData()));
 	}
 
 	private static void requirePermission(CurrentActor actor, String permission) {
