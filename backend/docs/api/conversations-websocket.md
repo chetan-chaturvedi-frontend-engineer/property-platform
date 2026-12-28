@@ -6,7 +6,7 @@ visible to `GET /conversations/{id}/messages`.
 
 ## Connecting
 
-`GET wss://<host>/api/v1/ws/chat` (production: `wss://16-4-126-93.sslip.io/api/v1/ws/chat`), a normal WebSocket upgrade with
+`GET wss://<host>/api/v1/ws/chat` (production: `wss://api.dwellery.in/api/v1/ws/chat`), a normal WebSocket upgrade with
 
 ```
 Authorization: Bearer <accessToken>

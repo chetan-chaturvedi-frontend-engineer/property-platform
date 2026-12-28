@@ -1,0 +1,36 @@
+# Runs on the AWS server. The database is RDS and uploads are in S3, so no data lives here
+# apart from the HTTPS certificates.
+name: property
+
+x-logging: &logging
+  driver: json-file
+  options: { max-size: "10m", max-file: "3" }
+
+services:
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports: ["80:80", "443:443"]
+    environment:
+      API_DOMAIN: ${API_DOMAIN}
+      ADMIN_DOMAIN: ${ADMIN_DOMAIN}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+    logging: *logging
+
+  api:
+    image: ${API_IMAGE}
+    restart: unless-stopped
+    env_file: [app.env]
+    mem_limit: 1400m
+    logging: *logging
+
+  admin-web:
+    image: ${ADMIN_IMAGE}
+    restart: unless-stopped
+    depends_on: [api]
+    logging: *logging
+
+volumes:
+  caddy-data:

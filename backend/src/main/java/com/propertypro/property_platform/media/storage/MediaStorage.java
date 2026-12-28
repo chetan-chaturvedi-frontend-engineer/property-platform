@@ -7,8 +7,8 @@ import java.io.InputStream;
 
 /**
  * Private file store addressed by server-generated keys (relative, e.g. {@code projects/12/<uuid>.jpg}).
- * Keys never contain client input. Swap the implementation for object storage (S3-compatible) in
- * production without changing callers.
+ * Keys never contain client input. {@code app.media.storage} picks the implementation: local disk
+ * or S3-compatible object storage.
  */
 public interface MediaStorage {
 

@@ -1,0 +1,9 @@
+# Allow-list: only what the build needs enters the image, never local secrets or uploads.
+*
+!pom.xml
+!src
+src/main/resources/application-local.*
+**/*.env
+**/*.pem
+**/*.key
+**/*service-account*.json

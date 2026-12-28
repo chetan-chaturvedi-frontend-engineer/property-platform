@@ -1,0 +1,10 @@
+# Caddy gets and renews the HTTPS certificates. It replaces any X-Forwarded-For sent by a client.
+{$API_DOMAIN} {
+	header >Strict-Transport-Security "max-age=31536000"
+	reverse_proxy api:8080
+}
+
+{$ADMIN_DOMAIN} {
+	header >Strict-Transport-Security "max-age=31536000"
+	reverse_proxy admin-web:80
+}

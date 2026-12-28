@@ -213,7 +213,16 @@ app:
       billing: Billing & Payments
       technical: Technical Support
   media:
-    # Private directory outside the application; files are served only through authorized endpoints.
+    # Where uploads are kept: local (disk) or s3. Files are served only through authorized endpoints.
+    storage: ${MEDIA_STORAGE:local}
+    # Used when storage=s3. The bucket must exist and stay private; credentials come from the AWS SDK
+    # default chain (task role, or AWS_ACCESS_KEY_ID / AWS_SECRET_ACCESS_KEY).
+    s3:
+      bucket: ${MEDIA_S3_BUCKET:}
+      region: ${MEDIA_S3_REGION:ap-south-1}
+      endpoint: ${MEDIA_S3_ENDPOINT:}
+      path-style-access: ${MEDIA_S3_PATH_STYLE:false}
+    # Used when storage=local: private directory outside the application.
     storage-root: ${MEDIA_STORAGE_ROOT:./var/media}
     max-image-size: 10MB
     max-pdf-size: 20MB
