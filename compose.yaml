@@ -1,0 +1,75 @@
+# Local containers: database, file storage, API and admin dashboard as separate services. See docs/docker.md.
+# Ports are bound to this computer only, because the default profile (dev) is not safe to expose.
+name: property-platform
+
+services:
+  db:
+    # Plain PostgreSQL stands in for Aurora PostgreSQL; the API only needs DB_URL/DB_USERNAME/DB_PASSWORD.
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: property_app
+      POSTGRES_USER: property_user
+      POSTGRES_PASSWORD: local-only-password
+    ports:
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U property_user -d property_app"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  s3:
+    # S3-compatible stand-in for local use only; on AWS this is a private S3 bucket.
+    image: adobe/s3mock:5.2.3
+    environment:
+      COM_ADOBE_TESTING_S3MOCK_STORE_INITIAL_BUCKETS: property-media
+      COM_ADOBE_TESTING_S3MOCK_STORE_REGION: ap-south-1
+      COM_ADOBE_TESTING_S3MOCK_STORE_ROOT: /s3mockroot
+      COM_ADOBE_TESTING_S3MOCK_STORE_RETAIN_FILES_ON_EXIT: "true"
+    volumes:
+      - s3-data:/s3mockroot
+
+  api:
+    build: ./backend
+    env_file:
+      # Optional overrides (SMTP, Razorpay, ...); copy docker.env.example.
+      - path: docker.env
+        required: false
+    environment:
+      SPRING_PROFILES_ACTIVE: dev
+      DB_URL: jdbc:postgresql://db:5432/property_app
+      DB_USERNAME: property_user
+      DB_PASSWORD: local-only-password
+      CORS_ALLOWED_ORIGINS: http://localhost:8088
+      AUTH_COOKIE_SECURE: "false"
+      # A mail server outage must not mark the whole API unhealthy.
+      MANAGEMENT_HEALTH_MAIL_ENABLED: "false"
+      MEDIA_STORAGE: s3
+      MEDIA_S3_BUCKET: property-media
+      MEDIA_S3_REGION: ap-south-1
+      MEDIA_S3_ENDPOINT: http://s3:9090
+      MEDIA_S3_PATH_STYLE: "true"
+      # Placeholders the stand-in accepts; never put real AWS keys here.
+      AWS_ACCESS_KEY_ID: local
+      AWS_SECRET_ACCESS_KEY: local
+    ports:
+      - "127.0.0.1:8080:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+      s3:
+        condition: service_started
+
+  admin-web:
+    build: ./admin-web
+    ports:
+      - "127.0.0.1:8088:80"
+    depends_on:
+      api:
+        condition: service_healthy
+
+volumes:
+  db-data:
+  s3-data:

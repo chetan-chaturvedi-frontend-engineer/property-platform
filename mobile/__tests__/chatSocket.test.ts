@@ -59,7 +59,7 @@ describe('backoffDelay', () => {
 
 describe('socket url and token expiry', () => {
   it('maps the API base url to the socket url', () => {
-    expect(chatSocketUrl('https://16-4-126-93.sslip.io/api/v1')).toBe('wss://16-4-126-93.sslip.io/api/v1/ws/chat');
+    expect(chatSocketUrl('https://api.dwellery.in/api/v1')).toBe('wss://api.dwellery.in/api/v1/ws/chat');
     expect(chatSocketUrl('http://localhost:8080/api/v1/')).toBe('ws://localhost:8080/api/v1/ws/chat');
   });
 

@@ -1,6 +1,7 @@
 package com.propertypro.property_platform.media.storage;
 
 import com.propertypro.property_platform.media.config.MediaProperties;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.core.io.FileSystemResource;
 import org.springframework.core.io.Resource;
 import org.springframework.stereotype.Component;
@@ -10,17 +11,14 @@ import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
-import java.util.regex.Pattern;
 
 /**
  * {@link MediaStorage} on the local file system under {@code app.media.storage-root}. Suitable for
- * a single instance; use shared object storage before running several.
+ * a single instance with a persistent disk; otherwise use {@link S3MediaStorage}.
  */
 @Component
+@ConditionalOnProperty(name = "app.media.storage", havingValue = "local", matchIfMissing = true)
 public class LocalMediaStorage implements MediaStorage {
-
-	/** Same rule as the media tables' {@code file_path} check constraints. */
-	private static final Pattern KEY = Pattern.compile("^(?!.*\\.\\.)[A-Za-z0-9][A-Za-z0-9/_.-]*$");
 
 	private final Path root;
 
@@ -54,10 +52,7 @@ public class LocalMediaStorage implements MediaStorage {
 	}
 
 	private Path resolve(String key) {
-		if (key == null || !KEY.matcher(key).matches()) {
-			throw new IllegalArgumentException("Invalid storage key");
-		}
-		Path path = root.resolve(key).normalize();
+		Path path = root.resolve(StorageKeys.require(key)).normalize();
 		if (!path.startsWith(root)) {
 			throw new IllegalArgumentException("Invalid storage key");
 		}

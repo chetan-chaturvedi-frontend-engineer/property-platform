@@ -25,6 +25,8 @@ See [`backend/CLAUDE.md`](backend/CLAUDE.md) for API conventions, security rules
 [`backend/docs/api`](backend/docs/api) for endpoint docs used by the clients, and
 [`admin-web/README.md`](admin-web/README.md) for the dashboard.
 
+Or run the database, API and dashboard in containers: see [`docs/docker.md`](docs/docker.md).
+
 ## Git workflow
 
 - `main` is always deployable; work on short-lived branches (`feature/...`, `fix/...`) and merge via pull request.
